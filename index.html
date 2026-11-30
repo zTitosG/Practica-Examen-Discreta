@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Práctica MA1403 · Matemática Discreta</title>
+<style>
+:root{--bg:#eaf0f5;--fg:#14213d;--card:#fff;--ac:#2a6f97;--mu:#5d6b7d;--ln:#cfd9e3;--ok:#1b7a45;--no:#b3261e;--rad:10px}
+@media(prefers-color-scheme:dark){:root{--bg:#0e151d;--fg:#e4ebf3;--card:#17212c;--ac:#7cb9e0;--mu:#93a3b5;--ln:#2b394a;--ok:#6fcf97;--no:#f28b82}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1100px;margin:0 auto;padding:20px 16px 48px}
+h1{font:600 1.7rem/1.2 Georgia,"Times New Roman",serif;margin:0 0 4px}
+.sub{color:var(--mu);margin:0 0 16px}
+.top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+button{font:inherit;cursor:pointer;border:1px solid var(--ln);background:var(--card);color:var(--fg);border-radius:8px;padding:6px 12px}
+button:hover{border-color:var(--ac)}button:focus-visible,summary:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+button.pri{background:var(--ac);color:var(--bg);border-color:var(--ac)}
+.nav{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}
+.nav button{min-width:44px;padding:4px 8px}
+.nav button.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.grp{color:var(--mu);font-size:.85rem;margin:8px 0 4px}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:var(--rad);padding:18px 20px;margin-top:12px}
+.card h2{font:600 1.15rem Georgia,serif;margin:0 0 10px}
+.q{font:1.1rem/1.7 Georgia,"Cambria Math",serif}
+.q ul,.q ol{margin:6px 0;padding-left:22px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:12px 0}
+.opts button{font:1.1rem Georgia,"Cambria Math",serif;text-align:left}
+.opts button.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 18%,var(--card))}
+.opts button.no{border-color:var(--no);background:color-mix(in srgb,var(--no) 18%,var(--card))}
+details{margin-top:12px}summary{cursor:pointer;color:var(--ac);font-weight:600}
+.sol{font:1.05rem/1.7 Georgia,"Cambria Math",serif;border-left:3px solid var(--ac);padding:4px 14px;margin-top:8px}
+table.t{border-collapse:collapse;margin:8px 0}table.t td,table.t th{border:1px solid var(--ln);padding:2px 9px;text-align:center}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:18px 0 8px}
+.sw{width:28px;height:28px;border-radius:50%;padding:0;border:2px solid var(--ln)}
+.sw.on{border-color:var(--fg);box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--fg)}
+.board{width:100%;aspect-ratio:11/6.5;background-color:#fff;background-image:radial-gradient(#c9d3de 1px,transparent 1px);background-size:24px 24px;border:1px solid var(--ln);border-radius:var(--rad);touch-action:none;cursor:crosshair;display:block}
+.msg{color:var(--mu);font-size:.9rem}
+</style>
+</head>
+<body>
+<main>
+<h1>Práctica de Matemática Discreta</h1>
+<p class="sub">Inducción, estructuras algebraicas y grupos. Los números cambian cada vez que entras. Resuelve en la pizarra y compara con la solución.</p>
+<div class="top">
+  <button class="pri" id="nuevo">Generar examen nuevo</button>
+  <button id="copiar">Copiar enlace de este examen</button>
+  <span class="msg" id="msg"></span>
+</div>
+<div class="grp">Selección única</div><div class="nav" id="navS"></div>
+<div class="grp">Desarrollo</div><div class="nav" id="navD"></div>
+
+<section class="card" id="ej"></section>
+
+<div class="tools" aria-label="Herramientas de la pizarra">
+  <button class="sw on" data-c="#111827" style="background:#111827" aria-label="Negro"></button>
+  <button class="sw" data-c="#1d4ed8" style="background:#1d4ed8" aria-label="Azul"></button>
+  <button class="sw" data-c="#dc2626" style="background:#dc2626" aria-label="Rojo"></button>
+  <button class="sw" data-c="#15803d" style="background:#15803d" aria-label="Verde"></button>
+  <button id="borr">Borrador</button>
+  <label class="msg">Grosor <input type="range" id="gr" min="1" max="14" value="3"></label>
+  <button id="und">Deshacer</button>
+  <button id="clr">Limpiar pizarra</button>
+</div>
+<canvas class="board" id="cv" width="1100" height="650" aria-label="Pizarra para resolver el ejercicio"></canvas>
+<p class="msg">Cada ejercicio conserva su propia pizarra mientras no recargues la página.</p>
+</main>
+
+<script>
+/* ---------- aleatoriedad con semilla ---------- */
+const P=new URLSearchParams(location.search);
+const seed=+P.get('s')||Math.floor(Math.random()*1e9);
+let S=seed;
+const rnd=()=>{S|=0;S=S+0x6D2B79F5|0;let t=Math.imul(S^S>>>15,1|S);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const ri=(a,b)=>a+Math.floor(rnd()*(b-a+1)),pick=a=>a[ri(0,a.length-1)];
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=ri(0,i);[a[i],a[j]]=[a[j],a[i]]}return a};
+const md=(a,n)=>((a%n)+n)%n;
+const inv=(a,p)=>{for(let x=1;x<p;x++)if(a*x%p==1)return x};
+const dot=x=>x+'\u0307';
+const zs=p=>`ℤ*<sub>${p}</sub>`;
+const others=(x,lo,hi,n)=>{const r=[];for(let i=lo;i<=hi;i++)if(i!==x)r.push(i);return shuf(r).slice(0,n)};
+const co=c=>c==1?'':c;
+const sgn=(c)=>c<0?'−':'+';
+const poly=(A,B)=>`${co(A)}n² ${B==0?'':sgn(B)+' '+co(Math.abs(B))+'n'}`.trim();
+const lin=(d,c)=>`${co(d)}n${c==0?'':' '+sgn(c)+' '+Math.abs(c)}`;
+const sel=(q,ans,wrong,sol)=>({t:'s',q,ans,opts:shuf([ans,...wrong]),sol});
+const dev=(q,sol)=>({t:'d',q,sol});
+
+/* ---------- generación de ejercicios ---------- */
+function gen(){
+  const L=[];
+  {const p=pick([7,11,13]),a=ri(2,p-2),x=inv(a,p);
+   L.push(sel(`En (${zs(p)}, ⊙) el elemento inverso de ${dot(a)} es`,dot(x),others(x,2,p-1,3).map(dot),
+    `${a}·${x} = ${a*x} = ${Math.floor(a*x/p)}·${p} + 1 ≡ 1 (mod ${p}). Entonces ${dot(a)}⁻¹ = ${dot(x)}.`));}
+  {const n=ri(8,15),a=ri(2,n-2);
+   L.push(sel(`En (ℤ<sub>${n}</sub>, ⊕) el elemento inverso de ${dot(a)} es`,dot(n-a),others(n-a,1,n-1,3).map(dot),
+    `Se busca x con ${a} + x ≡ 0 (mod ${n}). Entonces x = ${n} − ${a} = ${n-a}.`));}
+  {const k=pick([2,3,4,5]),m=ri(1,4);
+   L.push(sel(`En ℝ* × ℝ se define (a, b) ⊗ (c, d) = (${k}ac, b + d + ${m}). Se sabe que (ℝ* × ℝ, ⊗) es grupo abeliano con neutro (1/${k}, −${m}). Si (a, b)⁻¹ = (x, y), el valor de x es`,
+    `1/(${k*k}a)`,[`1/(${k}a)`,`${k*k}/a`,`${k}/a`],
+    `Se pide ${k}·a·x = 1/${k} (la primera coordenada del neutro). Entonces x = 1/(${k*k}a).`));}
+  {const p=pick([7,11,13]);
+   L.push(sel(`En (${zs(p)}, ⊙) un elemento involutivo (distinto de ${dot(1)}) es`,dot(p-1),others(p-1,2,p-2,3).map(dot),
+    `Involutivo significa x ⊙ x = 1̇. Se cumple (${p-1})² = ${(p-1)**2} = ${Math.floor((p-1)**2/p)}·${p} + 1 ≡ 1 (mod ${p}).`));}
+
+  {const d=pick([2,4,6]),f=ri(1,5),A=d/2,B=f-A;
+   L.push(dev(`Use inducción matemática para demostrar que<br>${f} + ${f+d} + ${f+2*d} + ⋯ + (${lin(d,f-d)}) = ${poly(A,B)}, ∀n ≥ 1.`,
+    `<b>Base (n = 1):</b> lado izquierdo = ${f}; lado derecho = ${A}+${B} = ${A+B}. ✓<br>
+    <b>HI:</b> S<sub>k</sub> = ${A}k² ${sgn(B)} ${Math.abs(B)}k.<br>
+    <b>Paso:</b> S<sub>k+1</sub> = S<sub>k</sub> + (${lin(d,f-d).replace(/n/g,'(k+1)')}) = ${A}k² ${sgn(B)} ${Math.abs(B)}k + ${d}k + ${f}.<br>
+    Por otro lado ${A}(k+1)² ${sgn(B)} ${Math.abs(B)}(k+1) = ${A}k² ${sgn(B)} ${Math.abs(B)}k + ${2*A}k + (${A}${sgn(B)}${Math.abs(B)}) = ${A}k² ${sgn(B)} ${Math.abs(B)}k + ${d}k + ${f}.<br>
+    Coinciden, así que vale para k+1. ∎`));}
+  {const a=pick([4,5,6,7,8,9]),d=a-1;
+   L.push(dev(`Use inducción matemática para demostrar que<br>${a}ⁿ + ${d}n − 1 es divisible por ${d}, ∀n ≥ 1.`,
+    `<b>Base:</b> ${a} + ${d} − 1 = ${2*d} = ${d}·2. ✓<br>
+    <b>HI:</b> ${a}ᵏ + ${d}k − 1 = ${d}m, con m entero.<br>
+    <b>Paso:</b> ${a}ᵏ⁺¹ + ${d}(k+1) − 1 = ${a}(${a}ᵏ + ${d}k − 1) − ${d*d}k + ${2*d}<br>
+    = ${a}·${d}m − ${d*d}k + ${2*d} = ${d}(${a}m − ${d}k + 2).<br>
+    Es ${d} por un entero, luego es divisible por ${d}. ∎`));}
+  {const d=pick([2,4,6]),f=ri(1,5),A=d/2,B=f-A,C=A+Math.max(B,0);
+   L.push(dev(`Use inducción matemática para demostrar que<br>${f} + ${f+d} + ${f+2*d} + ⋯ + (${lin(d,f-d)}) ≤ ${C}n², ∀n ≥ 1.`,
+    `Se sabe que la suma de n términos es S<sub>n</sub> = ${poly(A,B)} (se puede probar por inducción como en el ejercicio anterior).<br>
+    <b>Base:</b> S<sub>1</sub> = ${f} ≤ ${C} = ${C}·1². ✓<br>
+    <b>HI:</b> S<sub>k</sub> ≤ ${C}k².<br>
+    <b>Paso:</b> S<sub>k+1</sub> = S<sub>k</sub> + (${d}k + ${f}) ≤ ${C}k² + ${d}k + ${f}.<br>
+    Como k ≥ 1: ${d}k ≤ ${2*C}k (porque ${d} ≤ ${2*C}) y ${f} ≤ ${C}. Entonces S<sub>k+1</sub> ≤ ${C}k² + ${2*C}k + ${C} = ${C}(k+1)². ∎`));}
+  {const c=ri(2,9);
+   L.push(dev(`En ℤ se define a ∘ b = a + b − ${c}. Demuestre que (ℤ, ∘) es un grupo abeliano.`,
+    `<b>Cerrada:</b> a + b − ${c} es entero.<br>
+    <b>Asociativa:</b> (a∘b)∘z = a + b + z − ${2*c} = a∘(b∘z).<br>
+    <b>Neutro:</b> a + e − ${c} = a ⇒ e = ${c} (y vale por ambos lados).<br>
+    <b>Inverso:</b> a + a′ − ${c} = ${c} ⇒ a′ = ${2*c} − a, que es entero.<br>
+    <b>Conmutativa:</b> a + b − ${c} = b + a − ${c}. ∎`));}
+  {const k=ri(1,5),x=ri(0,6),r=k+x+k*x;
+   L.push(dev(`En G = ℝ − {−1} se define a ∗ b = a + b + ab.<br>a) Demuestre que ∗ es cerrada (sugerencia: a + b + ab = (1+a)(1+b) − 1).<br>b) Demuestre que es asociativa. c) Halle el neutro. d) Halle el inverso de a ∈ G.<br>e) Resuelva en G: ${k} ∗ x = ${r}.`,
+    `a) a∗b = (1+a)(1+b) − 1 es real; y ≠ −1 porque (1+a)(1+b) ≠ 0.<br>
+    b) (a∗b)∗z = (1+a)(1+b)(1+z) − 1 = a∗(b∗z).<br>
+    c) a∗e = a ⇒ (1+a)(1+e) = 1+a ⇒ e = 0.<br>
+    d) (1+a)(1+a′) = 1 ⇒ a′ = 1/(1+a) − 1 = −a/(1+a).<br>
+    e) (1+${k})(1+x) = ${r}+1 ⇒ 1 + x = ${r+1}/${k+1} = ${x+1} ⇒ <b>x = ${x}</b>.`));}
+  {const p=pick([5,7]),rows=[...Array(p-1).keys()].map(i=>i+1);
+   const tb=`<table class="t"><tr><th>⊙</th>${rows.map(i=>`<th>${i}</th>`).join('')}</tr>${rows.map(i=>`<tr><th>${i}</th>${rows.map(j=>`<td>${i*j%p}</td>`).join('')}</tr>`).join('')}</table>`;
+   L.push(dev(`Considere ${zs(p)} = {${rows.map(dot).join(', ')}} con ⊙ la multiplicación de clases.<br>a) Construya la tabla. b) Justifique que ⊙ es cerrada y conmutativa e indique el neutro. c) Halle el inverso de cada elemento. d) Indique los elementos involutivos (distintos del neutro). e) Dé un subgrupo con exactamente dos elementos.`,
+    `a) ${tb}b) Todos los resultados de la tabla están en ${zs(p)} (cerrada), la tabla es simétrica (conmutativa) y el neutro es 1̇ (su fila y columna repiten los encabezados).<br>
+    c) ${rows.map(i=>`${dot(i)}⁻¹ = ${dot(inv(i,p))}`).join(', ')}.<br>
+    d) Involutivo: x⊙x = 1̇. Solo ${dot(p-1)}.<br>
+    e) {${dot(1)}, ${dot(p-1)}}: contiene el neutro, es cerrado (${p-1}·${p-1} ≡ 1) y ${dot(p-1)} es su propio inverso.`));}
+  {const n=ri(7,15),a=ri(1,n-1),b=ri(0,n-1),p=pick([5,7,11]),c=ri(2,p-1),e=ri(1,p-1),r=ri(0,p-1),y=md((r-e)*inv(c,p),p);
+   L.push(dev(`Resuelva justificando cada paso:<br>a) En (ℤ<sub>${n}</sub>, ⊕): ${dot(a)} ⊕ x = ${dot(b)}<br>b) En ℤ<sub>${p}</sub>: ${dot(c)} ⊙ x ⊕ ${dot(e)} = ${dot(r)}`,
+    `a) Sumo el inverso de ${dot(a)}, que es ${dot(n-a)}: x = ${dot(n-a)} ⊕ ${dot(b)} = ${dot(md(b-a,n))}.<br>
+    b) Sumo el opuesto de ${dot(e)} (${dot(p-e)}): ${dot(c)} ⊙ x = ${dot(md(r-e,p))}. Multiplico por ${dot(c)}⁻¹ = ${dot(inv(c,p))}: x = ${dot(inv(c,p))} ⊙ ${dot(md(r-e,p))} = ${dot(y)}.<br>
+    Verificación: ${c}·${y} + ${e} = ${c*y+e} ≡ ${md(c*y+e,p)} = ${r} (mod ${p}). ✓`));}
+  {const k=ri(2,5),m=ri(1,5),p=pick([2,3,4,5,6]),q=ri(-5,5),y=2*m-q;
+   L.push(dev(`En ℝ* × ℝ se define (a, b) ⊗ (c, d) = (${k}ac, b + d − ${m}).<br>a) Demuestre que ⊗ es asociativa y conmutativa. b) Halle el neutro. c) Halle el inverso de (a, b). d) Calcule el inverso de (${p}, ${q}) y verifique.`,
+    `a) [(a,b)⊗(c,d)]⊗(e,f) = (${k*k}ace, b+d+f−${2*m}) = (a,b)⊗[(c,d)⊗(e,f)]. Es conmutativa porque ${k}ac = ${k}ca y b+d−${m} = d+b−${m}.<br>
+    b) ${k}ac = a ⇒ c = 1/${k}; b + d − ${m} = b ⇒ d = ${m}. Neutro: (1/${k}, ${m}).<br>
+    c) ${k}ax = 1/${k} ⇒ x = 1/(${k*k}a); b + y − ${m} = ${m} ⇒ y = ${2*m} − b. Inverso: (1/(${k*k}a), ${2*m} − b).<br>
+    d) (${p}, ${q})⁻¹ = (1/${k*k*p}, ${y}). Verificación: (${p}, ${q})⊗(1/${k*k*p}, ${y}) = (${k}·${p}/${k*k*p}, ${q}+${y}−${m}) = (1/${k}, ${q+y-m}) = (1/${k}, ${m}). ✓`));}
+  return L;
+}
+
+const items=gen(),names=items.map((x,i)=>x.t=='s'?'S'+(i+1):'D'+(i-3));
+let cur=0;
+const $=id=>document.getElementById(id);
+
+/* ---------- vista ---------- */
+function nav(){
+  [['navS','s'],['navD','d']].forEach(([id,t])=>{
+    $(id).innerHTML='';
+    items.forEach((it,i)=>{if(it.t!=t)return;const b=document.createElement('button');
+      b.textContent=names[i];b.className=i==cur?'on':'';b.onclick=()=>go(i);$(id).appendChild(b);});
+  });
+}
+function show(){
+  const it=items[cur];let h=`<h2>${it.t=='s'?'Selección única':'Desarrollo'} · ${names[cur]}</h2><div class="q">${it.q}</div>`;
+  if(it.t=='s')h+=`<div class="opts">${it.opts.map((o,i)=>`<button data-i="${i}">${String.fromCharCode(65+i)}) ${o}</button>`).join('')}</div><div id="fb" class="msg"></div>`;
+  h+=`<details><summary>Ver solución</summary><div class="sol">${it.sol}</div></details>`;
+  $('ej').innerHTML=h;
+  if(it.t=='s')$('ej').querySelectorAll('.opts button').forEach(b=>b.onclick=()=>{
+    const ok=it.opts[b.dataset.i]==it.ans;b.classList.add(ok?'ok':'no');
+    $('fb').textContent=ok?'¡Correcto!':'Esa no es. Prueba otra o revisa la solución.';
+    if(ok)$('ej').querySelector('details').open=true;});
+}
+
+/* ---------- pizarra ---------- */
+const cv=$('cv'),cx=cv.getContext('2d'),W=cv.width,H=cv.height;
+const boards=items.map(()=>({img:null,undo:[]}));
+let color='#111827',erase=false,draw=false;
+const blank=()=>{cx.fillStyle='#fff';cx.fillRect(0,0,W,H)};
+const snap=()=>cx.getImageData(0,0,W,H);
+function go(i){
+  boards[cur].img=snap();cur=i;
+  if(boards[i].img)cx.putImageData(boards[i].img,0,0);else blank();
+  nav();show();
+}
+const pos=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]};
+cv.addEventListener('pointerdown',e=>{
+  draw=true;cv.setPointerCapture(e.pointerId);
+  const u=boards[cur].undo;u.push(snap());if(u.length>25)u.shift();
+  cx.lineCap=cx.lineJoin='round';cx.strokeStyle=erase?'#fff':color;
+  cx.lineWidth=erase?$('gr').value*5:$('gr').value;
+  const[x,y]=pos(e);cx.beginPath();cx.moveTo(x,y);cx.lineTo(x+.01,y);cx.stroke();
+});
+cv.addEventListener('pointermove',e=>{if(!draw)return;const[x,y]=pos(e);cx.lineTo(x,y);cx.stroke();cx.beginPath();cx.moveTo(x,y)});
+['pointerup','pointercancel'].forEach(t=>cv.addEventListener(t,()=>draw=false));
+document.querySelectorAll('.sw').forEach(b=>b.onclick=()=>{
+  color=b.dataset.c;erase=false;$('borr').textContent='Borrador';
+  document.querySelectorAll('.sw').forEach(s=>s.classList.toggle('on',s==b));});
+$('borr').onclick=()=>{erase=!erase;$('borr').textContent=erase?'Dibujar':'Borrador'};
+$('und').onclick=()=>{const u=boards[cur].undo;if(u.length)cx.putImageData(u.pop(),0,0)};
+$('clr').onclick=()=>{const u=boards[cur].undo;u.push(snap());blank()};
+
+/* ---------- botones superiores ---------- */
+$('nuevo').onclick=()=>{location.search='?s='+Math.floor(Math.random()*1e9)};
+$('copiar').onclick=async()=>{
+  const url=location.origin+location.pathname+'?s='+seed;
+  try{await navigator.clipboard.writeText(url);$('msg').textContent='Enlace copiado: tus amigas verán los mismos ejercicios.'}
+  catch(e){$('msg').textContent=url}
+};
+
+blank();nav();show();
+</script>
+</body>
+</html>
